@@ -1,0 +1,40 @@
+# Builds Birby for Windows and Mac on GitHub's computers (no Mac needed).
+# Push this folder to a GitHub repo, open the "Actions" tab, run "Build Birby",
+# then download Birby-windows and Birby-mac from the finished run.
+name: Build Birby
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: Birby-windows
+          - os: macos-latest
+            artifact: Birby-mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pyinstaller pyside6
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name Birby --icon birby.ico --add-data "birby_texture;birby_texture" birby_pet.py
+      - name: Build (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          python -m PyInstaller --noconfirm --windowed --name Birby --icon birby.icns --osx-bundle-identifier com.maryam.birby --add-data "birby_texture:birby_texture" birby_pet.py
+          cd dist && ditto -c -k --keepParent Birby.app Birby-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist/Birby.exe
+            dist/Birby-mac.zip
+          if-no-files-found: ignore
