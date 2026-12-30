@@ -38,3 +38,26 @@ jobs:
             dist/Birby.exe
             dist/Birby-mac.zip
           if-no-files-found: ignore
+
+  release:
+    # Publishes Birby.exe + Birby-mac.zip on the Releases page (downloadable without a GitHub account)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Birby for Maryam (build ${{ github.run_number }})
+          make_latest: true
+          body: |
+            **Windows:** download `Birby.exe` and double-click it.
+            **Mac:** download `Birby-mac.zip`, unzip, move `Birby.app` to Applications, then right-click > Open the first time.
+          files: |
+            out/Birby.exe
+            out/Birby-mac.zip
